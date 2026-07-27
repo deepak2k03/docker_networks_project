@@ -1,130 +1,377 @@
- 
-# Flask App with MySQL Docker Setup
+# Docker Networks Project - Two-Tier Flask Application
 
-This is a simple Flask app that interacts with a MySQL database. The app allows users to submit messages, which are then stored in the database and displayed on the frontend.
+A simple two-tier application demonstrating Docker containerization and Docker networking.
 
-## Prerequisites
+The project consists of:
 
-Before you begin, make sure you have the following installed:
+- Flask Backend
+- MySQL Database
+- Docker Bridge Network
 
+Both services run in separate Docker containers and communicate using a custom Docker network.
+
+---
+
+# Tech Stack
+
+- Python
+- Flask
+- MySQL
 - Docker
-- Git (optional, for cloning the repository)
+- Docker Networking
+- Linux
 
-## Setup
+---
 
-1. Clone this repository (if you haven't already):
+# Project Structure
 
-   ```bash
-   git clone https://github.com/your-username/your-repo-name.git
-   ```
-
-2. Navigate to the project directory:
-
-   ```bash
-   cd your-repo-name
-   ```
-
-3. Create a `.env` file in the project directory to store your MySQL environment variables:
-
-   ```bash
-   touch .env
-   ```
-
-4. Open the `.env` file and add your MySQL configuration:
-
-   ```
-   MYSQL_HOST=mysql
-   MYSQL_USER=your_username
-   MYSQL_PASSWORD=your_password
-   MYSQL_DB=your_database
-   ```
-
-## Usage
-
-1. Start the containers using Docker Compose:
-
-   ```bash
-   docker-compose up --build
-   ```
-
-2. Access the Flask app in your web browser:
-
-   - Frontend: http://localhost
-   - Backend: http://localhost:5000
-
-3. Create the `messages` table in your MySQL database:
-
-   - Use a MySQL client or tool (e.g., phpMyAdmin) to execute the following SQL commands:
-   
-     ```sql
-     CREATE TABLE messages (
-         id INT AUTO_INCREMENT PRIMARY KEY,
-         message TEXT
-     );
-     ```
-
-4. Interact with the app:
-
-   - Visit http://localhost to see the frontend. You can submit new messages using the form.
-   - Visit http://localhost:5000/insert_sql to insert a message directly into the `messages` table via an SQL query.
-
-## Cleaning Up
-
-To stop and remove the Docker containers, press `Ctrl+C` in the terminal where the containers are running, or use the following command:
-
-```bash
-docker-compose down
+```
+two-tier-flask-app/
+│
+├── app.py
+├── Dockerfile
+├── requirements.txt
+├── templates/
+├── static/
+└── README.md
 ```
 
-## To run this two-tier application using  without docker-compose
+---
 
-- First create a docker image from Dockerfile
-```bash
-docker build -t flaskapp .
+# Architecture
+
+```
+                +----------------------+
+                |      Browser         |
+                +----------+-----------+
+                           |
+                           |
+                      Port 5000
+                           |
+                           |
+                  +--------v--------+
+                  | Flask Container |
+                  |     Backend      |
+                  +--------+--------+
+                           |
+                    Docker Network
+                           |
+                  MYSQL_HOST=mysql
+                           |
+                  +--------v--------+
+                  | MySQL Container |
+                  +-----------------+
 ```
 
-- Now, make sure that you have created a network using following command
+---
+
+# Prerequisites
+
+Before running this project, make sure you have:
+
+- Docker installed
+- Git installed
+- Internet connection
+
+Verify Docker installation
+
 ```bash
-docker network create twotier
+docker --version
 ```
 
-- Attach both the containers in the same network, so that they can communicate with each other
+Verify Docker is running
 
-i) MySQL container 
+```bash
+docker ps
+```
+
+---
+
+# Clone Repository
+
+```bash
+git clone https://github.com/deepak2k03/docker_networks_project.git
+```
+
+Go inside project
+
+```bash
+cd docker_networks_project
+```
+
+---
+
+# Build Docker Image
+
+Build the backend image
+
+```bash
+docker build -t two-tier-backend .
+```
+
+Verify image
+
+```bash
+docker images
+```
+
+---
+
+# Create Docker Network
+
+Create a custom bridge network
+
+```bash
+docker network create two-tier
+```
+
+Verify
+
+```bash
+docker network ls
+```
+
+---
+
+# Run MySQL Container
+
 ```bash
 docker run -d \
-    --name mysql \
-    -v mysql-data:/var/lib/mysql \
-    --network=twotier \
-    -e MYSQL_DATABASE=mydb \
-    -e MYSQL_ROOT_PASSWORD=admin \
-    -p 3306:3306 \
-    mysql:5.7
+--name mysql \
+--network two-tier \
+-e MYSQL_ROOT_PASSWORD=root \
+-e MYSQL_DATABASE=devops \
+mysql
+```
+
+Verify container
+
+```bash
+docker ps
+```
+
+---
+
+# Verify Database Creation
+
+Enter MySQL container
+
+```bash
+docker exec -it mysql bash
+```
+
+Login
+
+```bash
+mysql -u root -p
+```
+
+Password
 
 ```
-ii) Backend container
+root
+```
+
+Show databases
+
+```sql
+SHOW DATABASES;
+```
+
+You should see
+
+```
+devops
+```
+
+Exit MySQL
+
+```sql
+exit;
+```
+
+Exit container
+
+```bash
+exit
+```
+
+---
+
+# Run Backend Container
+
 ```bash
 docker run -d \
-    --name flaskapp \
-    --network=twotier \
-    -e MYSQL_HOST=mysql \
-    -e MYSQL_USER=root \
-    -e MYSQL_PASSWORD=admin \
-    -e MYSQL_DB=mydb \
-    -p 5000:5000 \
-    flaskapp:latest
-
+--name backend \
+--network two-tier \
+-p 5000:5000 \
+-e MYSQL_HOST=mysql \
+-e MYSQL_USER=root \
+-e MYSQL_PASSWORD=root \
+-e MYSQL_DB=devops \
+two-tier-backend
 ```
 
-## Notes
+---
 
-- Make sure to replace placeholders (e.g., `your_username`, `your_password`, `your_database`) with your actual MySQL configuration.
+# Verify Running Containers
 
-- This is a basic setup for demonstration purposes. In a production environment, you should follow best practices for security and performance.
-
-- Be cautious when executing SQL queries directly. Validate and sanitize user inputs to prevent vulnerabilities like SQL injection.
-
-- If you encounter issues, check Docker logs and error messages for troubleshooting.
-
+```bash
+docker ps
 ```
 
+Expected
+
+```
+mysql
+backend
+```
+
+---
+
+# Verify Docker Network
+
+```bash
+docker network inspect two-tier
+```
+
+You should see both
+
+- mysql
+- backend
+
+connected to the network.
+
+---
+
+# Access Application
+
+Open browser
+
+```
+http://localhost:5000
+```
+
+If deployed on a cloud VM
+
+```
+http://<PUBLIC_IP>:5000
+```
+
+---
+
+# Useful Docker Commands
+
+List containers
+
+```bash
+docker ps
+```
+
+List all containers
+
+```bash
+docker ps -a
+```
+
+View logs
+
+```bash
+docker logs backend
+```
+
+```bash
+docker logs mysql
+```
+
+Enter backend container
+
+```bash
+docker exec -it backend bash
+```
+
+Enter MySQL container
+
+```bash
+docker exec -it mysql bash
+```
+
+Stop containers
+
+```bash
+docker stop backend mysql
+```
+
+Start containers
+
+```bash
+docker start backend mysql
+```
+
+Remove containers
+
+```bash
+docker rm backend mysql
+```
+
+Remove network
+
+```bash
+docker network rm two-tier
+```
+
+List Docker images
+
+```bash
+docker images
+```
+
+Remove image
+
+```bash
+docker rmi two-tier-backend
+```
+
+---
+
+# Environment Variables
+
+Backend container uses:
+
+| Variable | Description |
+|----------|-------------|
+| MYSQL_HOST | MySQL container name |
+| MYSQL_USER | Database username |
+| MYSQL_PASSWORD | Database password |
+| MYSQL_DB | Database name |
+
+---
+
+# What I Learned
+
+- Building Docker images
+- Running Docker containers
+- Docker bridge networks
+- Environment variables
+- Container-to-container communication
+- Docker DNS
+- Port mapping
+- Debugging Docker networking issues
+- Connecting Flask with MySQL
+
+---
+
+# Future Improvements
+
+- Docker Compose
+- Jenkins CI/CD
+- GitHub Actions
+- Nginx Reverse Proxy
+- Docker Volumes
+- Kubernetes Deployment
+
+---
+
+# Author
+
+Deepak Singh

@@ -1,7 +1,7 @@
 # ------------------- Stage 1: Build Stage ------------------------------
 FROM python:3.9 AS builder
 
-WORKDIR /app
+WORKDIR /app 
 
 # Install build dependencies
 RUN apt-get update && \
